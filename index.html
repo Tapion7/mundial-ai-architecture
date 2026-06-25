@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MundialAI — Documento de Arquitectura</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --border: #1e293b;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --accent: #3b82f6;
+  --accent2: #8b5cf6;
+  --gold: #f59e0b;
+  --green: #10b981;
+  --red: #ef4444;
+  --gradient: linear-gradient(135deg, #3b82f6, #8b5cf6);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+}
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* Hero */
+.hero {
+  position: relative;
+  padding: 100px 40px 60px;
+  text-align: center;
+  background: linear-gradient(180deg, #0f172a 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero h1 {
+  font-size: 3rem;
+  font-weight: 800;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 12px;
+}
+.hero .subtitle {
+  font-size: 1.1rem;
+  color: var(--text2);
+  max-width: 600px;
+  margin: 0 auto 24px;
+}
+.hero .meta {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.hero .meta span {
+  font-size: 0.85rem;
+  color: var(--text2);
+  background: var(--surface);
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+}
+
+/* Layout */
+.layout {
+  display: flex;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+/* Sidebar */
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 280px;
+  min-width: 280px;
+  overflow-y: auto;
+  padding: 24px 16px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+.sidebar h3 {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text2);
+  margin-bottom: 12px;
+  padding-left: 12px;
+}
+.sidebar a {
+  display: block;
+  padding: 8px 12px;
+  color: var(--text2);
+  text-decoration: none;
+  font-size: 0.85rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+  border-left: 2px solid transparent;
+}
+.sidebar a:hover, .sidebar a.active {
+  color: var(--accent);
+  background: rgba(59,130,246,0.08);
+  border-left-color: var(--accent);
+}
+.sidebar a .num {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  text-align: center;
+  line-height: 22px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 4px;
+  background: var(--surface2);
+  color: var(--text2);
+  margin-right: 8px;
+}
+
+/* Main content */
+.main {
+  flex: 1;
+  padding: 40px 60px;
+  min-width: 0;
+  max-width: 900px;
+}
+
+/* Sections */
+.section {
+  margin-bottom: 64px;
+  animation: fadeUp 0.4s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.section-header .icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+.section-header h2 {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 28px 0 12px;
+  color: var(--text);
+}
+h4 {
+  font-size: 1rem;
+  color: var(--accent);
+  margin: 20px 0 8px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+p { margin-bottom: 12px; color: var(--text); }
+ul, ol { margin: 0 0 16px 20px; }
+li { margin-bottom: 6px; color: var(--text); }
+strong { color: #fff; }
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 0.9rem;
+}
+th {
+  background: var(--surface2);
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 2px solid var(--border);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+tr:hover td { background: rgba(59,130,246,0.04); }
+
+/* Code / Pre */
+pre {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  overflow-x: auto;
+  margin: 16px 0 24px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  color: #c9d1d9;
+}
+code {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.85em;
+  background: var(--surface2);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--accent);
+}
+pre code { background: none; padding: 0; color: inherit; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 16px 0;
+  transition: border-color 0.3s;
+}
+.card:hover { border-color: var(--accent); }
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.card-grid .card { margin: 0; }
+.card .card-icon { font-size: 1.5rem; margin-bottom: 8px; }
+.card .card-title { font-weight: 600; margin-bottom: 4px; }
+.card .card-desc { font-size: 0.85rem; color: var(--text2); }
+
+/* Badge */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+.badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+.badge-blue { background: rgba(59,130,246,0.15); color: var(--accent); }
+.badge-gold { background: rgba(245,158,11,0.15); color: var(--gold); }
+
+/* Mermaid */
+.mermaid-wrapper {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 16px 0;
+  overflow-x: auto;
+}
+.mermaid { text-align: center; }
+
+/* Wireframe */
+.wireframe {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 16px 0;
+  overflow-x: auto;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #8b949e;
+  white-space: pre;
+}
+
+/* SQL */
+.sql-block {
+  position: relative;
+}
+.sql-block::before {
+  content: 'SQL';
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Disclaimer */
+.disclaimer {
+  background: rgba(245,158,11,0.08);
+  border: 1px solid rgba(245,158,11,0.3);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 40px 0;
+  font-size: 0.9rem;
+  color: var(--gold);
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 40px;
+  color: var(--text2);
+  font-size: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { padding: 24px 20px; }
+  .hero h1 { font-size: 2rem; }
+  .hero { padding: 60px 20px 40px; }
+}
+
+/* Progress bar */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--gradient);
+  z-index: 1000;
+  transition: width 0.1s;
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>🏆 MundialAI</h1>
+  <p class="subtitle">Plataforma SaaS Premium — Documento de Arquitectura Completo</p>
+  <div class="meta">
+    <span>📋 Versión 1.0</span>
+    <span>📅 24 de junio de 2026</span>
+    <span>🔒 Confidencial — Inversores & Stakeholders</span>
+  </div>
+</div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <h3>Contenido</h3>
+  <a href="#s1"><span class="num">1</span>Resumen Ejecutivo</a>
+  <a href="#s2"><span class="num">2</span>Arquitectura General</a>
+  <a href="#s3"><span class="num">3</span>Arquitectura de IA</a>
+  <a href="#s4"><span class="num">4</span>Stack Tecnológico</a>
+  <a href="#s5"><span class="num">5</span>Modelo de Base de Datos</a>
+  <a href="#s6"><span class="num">6</span>APIs Recomendadas</a>
+  <a href="#s7"><span class="num">7</span>Wireframes</a>
+  <a href="#s8"><span class="num">8</span>Flujo UX</a>
+  <a href="#s9"><span class="num">9</span>Roadmap</a>
+  <a href="#s10"><span class="num">10</span>Estimación de Costos</a>
+  <a href="#s11"><span class="num">11</span>Escalabilidad</a>
+  <a href="#s12"><span class="num">12</span>Riesgos Técnicos</a>
+  <a href="#s13"><span class="num">13</span>Diagrama Arquitectura</a>
+  <a href="#s14"><span class="num">14</span>Diagrama ERD</a>
+  <a href="#s15"><span class="num">15</span>Estructura de Carpetas</a>
+  <a href="#s16"><span class="num">16</span>MVP — 90 Días</a>
+  <a href="#s17"><span class="num">17</span>Enterprise — 12 Meses</a>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+<!-- 1. RESUMEN EJECUTIVO -->
+<div class="section" id="s1">
+  <div class="section-header">
+    <div class="icon">📋</div>
+    <h2>1. Resumen Ejecutivo</h2>
+  </div>
+
+  <h3>Visión</h3>
+  <p><strong>MundialAI</strong> es una plataforma SaaS premium que transforma la experiencia del fan del Mundial de Fútbol combinando datos en tiempo real, inteligencia artificial avanzada y gamificación. No es solo un tracker de resultados — es un <strong>compañero inteligente de apuestas y entretenimiento deportivo</strong>.</p>
+
+  <h3>Propuesta de Valor</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">👤</div>
+      <div class="card-title">Usuario Casual</div>
+      <div class="card-desc">Seguimiento del Mundial con la mejor UX del mercado. Trivias diarias y sistema de XP. Estadísticas visuales premium.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎰</div>
+      <div class="card-title">Apostador</div>
+      <div class="card-desc">Predicciones IA con +50 variables. Cuotas en tiempo real de 5+ casas. Combinadas recomendadas con nivel de confianza.</div>
+    </div>
+    <div class="card">
+      <div class="card-icon">🏆</div>
+      <div class="card-title">Competitivo</div>
+      <div class="card-desc">Prode/Penca con ligas privadas y rankings. Sistema de logros y recompensas. Ranking global con premios.</div>
+    </div>
+  </div>
+
+  <h3>Mercado Objetivo</h3>
+  <ul>
+    <li><strong>Primario:</strong> Hombres 18-45 años, Latinoamérica (foco Argentina, México, Colombia, Brasil).</li>
+    <li><strong>Secundario:</strong> Fans del fútbol global, apostadores deportivos, jugadores de fantasy sports.</li>
+    <li><strong>TAM estimado:</strong> USD $100B+ en apuestas deportivas online. El Mundial genera picos de +300% en actividad.</li>
+  </ul>
+
+  <h3>Modelo de Monetización</h3>
+  <table>
+    <tr><th>Stream</th><th>Detalle</th></tr>
+    <tr><td><span class="badge badge-blue">Freemium</span></td><td>Predicciones básicas gratis, IA avanzada y combinadas por suscripción (USD $9.99/mes)</td></tr>
+    <tr><td><span class="badge badge-gold">Afiliación</span></td><td>Comisión por registro referido (CPA) y revenue share con Bplay como partner principal</td></tr>
+    <tr><td><span class="badge badge-green">Publicidad</span></td><td>Espacios premium en dashboard para marcas deportivas</td></tr>
+    <tr><td><span class="badge badge-blue">B2B White-label</span></td><td>Licencia de la plataforma a medios deportivos y casas de apuestas</td></tr>
+  </table>
+</div>
+
+<!-- 2. ARQUITECTURA GENERAL -->
+<div class="section" id="s2">
+  <div class="section-header">
+    <div class="icon">🏗️</div>
+    <h2>2. Arquitectura General</h2>
+  </div>
+
+  <h3>Principios Arquitectónicos</h3>
+  <div class="card-grid">
+    <div class="card"><div class="card-title">Microservicios</div><div class="card-desc">Cada dominio de negocio es un servicio independiente, deployable por separado.</div></div>
+    <div class="card"><div class="card-title">Event-Driven</div><div class="card-desc">Comunicación asincrónica vía eventos para desacoplar servicios.</div></div>
+    <div class="card"><div class="card-title">API-First</div><div class="card-desc">Todo expuesto mediante APIs RESTful + WebSockets para tiempo real.</div></div>
+    <div class="card"><div class="card-title">Cloud-Native</div><div class="card-desc">Containerizado, orquestado por Kubernetes, escalable horizontalmente.</div></div>
+  </div>
+
+  <h3>Servicios Principales</h3>
+  <table>
+    <tr><th>Servicio</th><th>Responsabilidad</th><th>Puerto</th></tr>
+    <tr><td><code>auth-service</code></td><td>Autenticación, OAuth, JWT, sesiones</td><td>3001</td></tr>
+    <tr><td><code>user-service</code></td><td>Perfiles, rankings, logros</td><td>3002</td></tr>
+    <tr><td><code>match-service</code></td><td>Partidos, grupos, fixtures, resultados</td><td>3003</td></tr>
+    <tr><td><code>stats-service</code></td><td>Estadísticas de equipos y jugadores</td><td>3004</td></tr>
+    <tr><td><code>prediction-service</code></td><td>Motor de predicciones IA</td><td>3005</td></tr>
+    <tr><td><code>odds-service</code></td><td>Cuotas de casas de apuestas</td><td>3006</td></tr>
+    <tr><td><code>game-service</code></td><td>Prode, trivias, minijuegos</td><td>3007</td></tr>
+    <tr><td><code>notification-service</code></td><td>Push, email, in-app notifications</td><td>3008</td></tr>
+    <tr><td><code>gateway-service</code></td><td>API Gateway, rate limiting, routing</td><td>3000</td></tr>
+    <tr><td><code>realtime-service</code></td><td>WebSocket hub para datos en vivo</td><td>3009</td></tr>
+  </table>
+
+  <h3>Comunicación entre Servicios</h3>
+  <ul>
+    <li><strong>Sincrónica:</strong> gRPC para llamadas internas de baja latencia (stats ↔ prediction).</li>
+    <li><strong>Asincrónica:</strong> RabbitMQ / Amazon SQS para eventos (gol marcado → actualizar rankings → notificar usuarios).</li>
+    <li><strong>API Gateway:</strong> Kong o AWS API Gateway para routing, rate limiting, autenticación centralizada.</li>
+  </ul>
+
+  <h3>Patrones Aplicados</h3>
+  <table>
+    <tr><th>Patrón</th><th>Aplicación</th></tr>
+    <tr><td>CQRS</td><td>Separación lectura/escritura en <code>stats-service</code> para alta concurrencia durante partidos</td></tr>
+    <tr><td>Circuit Breaker</td><td>Resilience4j para llamadas a APIs externas (casas de apuestas, datos deportivos)</td></tr>
+    <tr><td>Saga Pattern</td><td>Transacciones distribuidas (predicción → puntos → ranking)</td></tr>
+    <tr><td>Event Sourcing</td><td>En <code>match-service</code> para reconstruir el timeline completo de eventos</td></tr>
+  </table>
+</div>
+
+<!-- 3. ARQUITECTURA DE IA -->
+<div class="section" id="s3">
+  <div class="section-header">
+    <div class="icon">🤖</div>
+    <h2>3. Arquitectura de IA</h2>
+  </div>
+
+  <h3>Flujo de Predicción RAG</h3>
+<pre>
+┌─────────────────────────────────────────────────────────────┐
+│                    FLUJO DE PREDICCIÓN                       │
+│                                                             │
+│  1. Usuario selecciona partido                              │
+│           ↓                                                 │
+│  2. Query Engine obtiene datos:                             │
+│     ├── PostgreSQL: históricos, H2H, rankings               │
+│     ├── MongoDB: estadísticas avanzadas (xG, heatmaps)      │
+│     ├── Redis: cuotas en tiempo real                        │
+│     └── APIs externas: noticias, convocatorias, lesiones    │
+│           ↓                                                 │
+│  3. Embedding + Retrieval:                                  │
+│     ├── Pinecone: busca contexto similar (partidos pasados) │
+│     └── Chunks relevantes rankeados por similaridad         │
+│           ↓                                                 │
+│  4. LLM Analysis (multi-model):                             │
+│     ├── GPT-4o: predicción principal + explicación          │
+│     ├── Claude: validación cruzada + análisis de riesgo     │
+│     └── Gemini: análisis de sentimiento de noticias         │
+│           ↓                                                 │
+│  5. Ensemble + Post-processing:                             │
+│     ├── Promedio ponderado de modelos                       │
+│     ├── Calibración con cuotas del mercado                  │
+│     └── Detección de value bets                             │
+│           ↓                                                 │
+│  6. Output estructurado al usuario                          │
+└─────────────────────────────────────────────────────────────┘
+</pre>
+
+  <h3>Variables de Entrada (+50 features)</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-title">📊 Datos Históricos</div>
+      <div class="card-desc">Últimos 10 resultados, H2H (20 enfrentamientos), rendimiento en Mundiales, ranking FIFA, xG/xGA, posesión, tiros, precisión de pases, local/visitante/neutral.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ Datos en Tiempo Real</div>
+      <div class="card-desc">Convocatoria confirmada, estado físico de jugadores clave, suspensiones, noticias recientes, clima, días de descanso.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">💰 Datos de Mercado</div>
+      <div class="card-desc">Cuotas de 5+ casas, movimiento de líneas, porcentaje de apuestas públicas, steam moves, sharp money indicators.</div>
+    </div>
+  </div>
+
+  <h3>Modelos LLM y Roles</h3>
+  <table>
+    <tr><th>Modelo</th><th>Rol</th><th>Justificación</th></tr>
+    <tr><td><strong>GPT-4o</strong></td><td>Predictor principal</td><td>Mejor razonamiento en análisis multi-variable, excelente generación de explicaciones</td></tr>
+    <tr><td><strong>Claude Opus</strong></td><td>Validador + riesgo</td><td>Superior en razonamiento cauteloso, identifica edge cases</td></tr>
+    <tr><td><strong>Gemini 1.5 Pro</strong></td><td>Análisis de noticias</td><td>Ventana de contexto masiva para procesar múltiples fuentes</td></tr>
+  </table>
+
+  <h3>Output de la IA</h3>
+  <table>
+    <tr><th>Campo</th><th>Ejemplo</th></tr>
+    <tr><td>Probabilidad de victoria</td><td>🇦🇷 Argentina 55% · Empate 25% · 🇫🇷 Francia 20%</td></tr>
+    <tr><td>Marcador probable</td><td>2-1</td></tr>
+    <tr><td>Goles esperados</td><td>Argentina 1.8 — Francia 1.1</td></tr>
+    <tr><td>Córners esperados</td><td>Total 10.5 (ARG 6 - FRA 4.5)</td></tr>
+    <tr><td>Tarjetas esperadas</td><td>4.2 amarillas, 0.3 rojas</td></tr>
+    <tr><td>Jugadores destacados</td><td>Messi (gol), Mbappé (tiro al arco)</td></tr>
+    <tr><td>Riesgo</td><td><span class="badge badge-gold">Medio ⚠️</span></td></tr>
+    <tr><td>Confianza</td><td><span class="badge badge-green">72% 🟢</span></td></tr>
+    <tr><td>Combinada recomendada</td><td>ARG gana + Over 2.5 + Ambos marcan → Cuota 4.20</td></tr>
+  </table>
+
+  <h3>Base Vectorial</h3>
+  <ul>
+    <li><strong>Pinecone</strong> como vector store principal.</li>
+    <li>Cada partido histórico se embedea como documento con metadata.</li>
+    <li>Búsqueda de los 20 partidos más similares por contexto.</li>
+    <li><strong>Embeddings:</strong> OpenAI <code>text-embedding-3-large</code> (3072 dimensiones).</li>
+  </ul>
+</div>
+
+<!-- 4. STACK TECNOLÓGICO -->
+<div class="section" id="s4">
+  <div class="section-header">
+    <div class="icon">⚙️</div>
+    <h2>4. Stack Tecnológico Recomendado</h2>
+  </div>
+
+  <h3>Frontend</h3>
+  <table>
+    <tr><th>Tecnología</th><th>Justificación</th></tr>
+    <tr><td><strong>Next.js 14+</strong></td><td>SSR para SEO, RSC para performance, ISR para contenido semi-estático</td></tr>
+    <tr><td><strong>TypeScript</strong></td><td>Type safety end-to-end, shared types con backend</td></tr>
+    <tr><td><strong>Tailwind CSS</strong></td><td>Utility-first, design system consistente, bundle mínimo</td></tr>
+    <tr><td><strong>Framer Motion</strong></td><td>Animaciones de nivel producción, microinteracciones, skeleton loaders</td></tr>
+    <tr><td><strong>Zustand</strong></td><td>State management liviano sin boilerplate</td></tr>
+    <tr><td><strong>TanStack Query</strong></td><td>Server state, cache, revalidación, optimistic updates</td></tr>
+    <tr><td><strong>Recharts + D3.js</strong></td><td>Gráficos interactivos, radar charts, heatmaps, timelines</td></tr>
+  </table>
+
+  <h3>Backend</h3>
+  <table>
+    <tr><th>Tecnología</th><th>Justificación</th></tr>
+    <tr><td><strong>NestJS</strong></td><td>Framework enterprise-grade, modular, TypeScript nativo, gran ecosistema</td></tr>
+    <tr><td><strong>Go</strong></td><td>Para realtime-service y odds-service (latencia crítica), goroutines para concurrencia</td></tr>
+    <tr><td><strong>Prisma ORM</strong></td><td>Type-safe queries, migraciones automáticas</td></tr>
+    <tr><td><strong>Socket.io</strong></td><td>WebSocket server para broadcast en vivo, rooms por partido</td></tr>
+  </table>
+
+  <h3>IA / ML</h3>
+  <table>
+    <tr><th>Tecnología</th><th>Justificación</th></tr>
+    <tr><td><strong>Python 3.12+ / FastAPI</strong></td><td>Ecosistema ML incomparable, API async de alto rendimiento</td></tr>
+    <tr><td><strong>LangChain</strong></td><td>Orquestación de LLMs, RAG pipeline, multi-model routing</td></tr>
+    <tr><td><strong>Pinecone</strong></td><td>Vector DB managed, baja latencia, sin ops overhead</td></tr>
+    <tr><td><strong>OpenAI / Anthropic / Google AI</strong></td><td>Multi-model ensemble para predicciones</td></tr>
+  </table>
+
+  <h3>Base de Datos</h3>
+  <table>
+    <tr><th>Tecnología</th><th>Uso</th><th>Justificación</th></tr>
+    <tr><td><strong>PostgreSQL 16</strong></td><td>Datos relacionales</td><td>ACID, JSON, particionamiento, full-text search</td></tr>
+    <tr><td><strong>Redis 7</strong></td><td>Cache + sesiones</td><td>Sub-ms latency, pub/sub, sorted sets, TTL</td></tr>
+    <tr><td><strong>MongoDB</strong></td><td>Stats detalladas</td><td>Documentos flexibles, schema-less</td></tr>
+    <tr><td><strong>Pinecone</strong></td><td>Embeddings</td><td>Búsqueda semántica para RAG</td></tr>
+  </table>
+
+  <h3>Infraestructura & DevOps</h3>
+  <table>
+    <tr><th>Tecnología</th><th>Justificación</th></tr>
+    <tr><td><strong>AWS (ECS/EKS, RDS, ElastiCache, S3, CloudFront, SQS)</strong></td><td>Plataforma cloud completa, escalable</td></tr>
+    <tr><td><strong>Vercel</strong></td><td>Deploy optimizado para Next.js, edge functions, ISR</td></tr>
+    <tr><td><strong>Docker + Kubernetes (EKS)</strong></td><td>Containerización + orquestación con auto-scaling</td></tr>
+    <tr><td><strong>Terraform</strong></td><td>Infrastructure as Code</td></tr>
+    <tr><td><strong>GitHub Actions</strong></td><td>CI/CD nativo</td></tr>
+    <tr><td><strong>Datadog + Sentry</strong></td><td>Observabilidad + error tracking</td></tr>
+  </table>
+</div>
+
+<!-- 5. MODELO DE BASE DE DATOS -->
+<div class="section" id="s5">
+  <div class="section-header">
+    <div class="icon">🗄️</div>
+    <h2>5. Modelo de Base de Datos</h2>
+  </div>
+
+  <h4>users</h4>
+  <div class="sql-block">
+<pre>CREATE TABLE users (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email           VARCHAR(255) UNIQUE NOT NULL,
+    password_hash   VARCHAR(255),
+    display_name    VARCHAR(100) NOT NULL,
+    avatar_url      VARCHAR(500),
+    country         VARCHAR(3),
+    favorite_team   INTEGER REFERENCES teams(id),
+    auth_provider   VARCHAR(20) DEFAULT 'email',
+    email_verified  BOOLEAN DEFAULT false,
+    xp_points       INTEGER DEFAULT 0,
+    level           INTEGER DEFAULT 1,
+    premium         BOOLEAN DEFAULT false,
+    premium_until   TIMESTAMP,
+    created_at      TIMESTAMP DEFAULT NOW(),
+    updated_at      TIMESTAMP DEFAULT NOW(),
+    last_login      TIMESTAMP
+);
+CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_users_xp ON users(xp_points DESC);</pre>
+  </div>
+
+  <h4>teams</h4>
+  <div class="sql-block">
+<pre>CREATE TABLE teams (
+    id              SERIAL PRIMARY KEY,
+    name            VARCHAR(100) NOT NULL,
+    short_name      VARCHAR(5) NOT NULL,
+    fifa_code       VARCHAR(3) UNIQUE,
+    flag_url        VARCHAR(500),
+    crest_url       VARCHAR(500),
+    fifa_ranking    INTEGER,
+    confederation   VARCHAR(10),
+    group_id        INTEGER REFERENCES groups(id),
+    coach           VARCHAR(100),
+    created_at      TIMESTAMP DEFAULT NOW()
+);</pre>
+  </div>
+
+  <h4>matches</h4>
+  <div class="sql-block">
+<pre>CREATE TABLE matches (
+    id              SERIAL PRIMARY KEY,
+    home_team_id    INTEGER REFERENCES teams(id),
+    away_team_id    INTEGER REFERENCES teams(id),
+    group_id        INTEGER REFERENCES groups(id),
+    phase           VARCHAR(20) NOT NULL,
+    match_number    INTEGER,
+    stadium         VARCHAR(150),
+    city            VARCHAR(100),
+    match_date      TIMESTAMP NOT NULL,
+    status          VARCHAR(20) DEFAULT 'scheduled',
+    home_score      INTEGER,
+    away_score      INTEGER,
+    minute          INTEGER,
+    referee         VARCHAR(100),
+    created_at      TIMESTAMP DEFAULT NOW()
+);
+CREATE INDEX idx_matches_date ON matches(match_date);
+CREATE INDEX idx_matches_phase ON matches(phase);
+CREATE INDEX idx_matches_status ON matches(status);</pre>
+  </div>
+
+  <h4>predictions</h4>
+  <div class="sql-block">
+<pre>CREATE TABLE predictions (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    match_id            INTEGER NOT NULL REFERENCES matches(id),
+    user_id             UUID REFERENCES users(id),
+    prediction_type     VARCHAR(20) NOT NULL,
+    predicted_winner    VARCHAR(10),
+    predicted_home_score INTEGER,
+    predicted_away_score INTEGER,
+    confidence          DECIMAL(4,3),
+    risk_level          VARCHAR(15),
+    win_prob_home       DECIMAL(4,3),
+    win_prob_draw       DECIMAL(4,3),
+    win_prob_away       DECIMAL(4,3),
+    expected_goals_home DECIMAL(4,2),
+    expected_goals_away DECIMAL(4,2),
+    ai_explanation      TEXT,
+    recommended_combined JSONB,
+    key_players         JSONB,
+    model_used          VARCHAR(50),
+    is_correct          BOOLEAN,
+    created_at          TIMESTAMP DEFAULT NOW()
+);</pre>
+  </div>
+
+  <h4>odds</h4>
+  <div class="sql-block">
+<pre>CREATE TABLE odds (
+    id              SERIAL PRIMARY KEY,
+    match_id        INTEGER NOT NULL REFERENCES matches(id),
+    bookmaker_id    INTEGER NOT NULL REFERENCES bookmakers(id),
+    market_type     VARCHAR(50) NOT NULL,
+    market_label    VARCHAR(100),
+    outcome         VARCHAR(100) NOT NULL,
+    odds_value      DECIMAL(8,3) NOT NULL,
+    implied_prob    DECIMAL(5,4),
+    previous_odds   DECIMAL(8,3),
+    fetched_at      TIMESTAMP DEFAULT NOW(),
+    UNIQUE(match_id, bookmaker_id, market_type, outcome, market_label)
+);</pre>
+  </div>
+
+  <p><em>+ 14 tablas adicionales: players, groups, group_standings, match_events, match_statistics, bookmakers, prode_leagues, prode_members, prode_predictions, trivias, trivia_questions, trivia_attempts, achievements, user_achievements, rankings, refresh_tokens.</em></p>
+
+  <h3>Relaciones y Cardinalidades</h3>
+  <table>
+    <tr><th>Relación</th><th>Cardinalidad</th></tr>
+    <tr><td>User → Predictions</td><td>1:N</td></tr>
+    <tr><td>User → Prode Leagues (creator)</td><td>1:N</td></tr>
+    <tr><td>User → Achievements</td><td>N:M (via user_achievements)</td></tr>
+    <tr><td>Team → Group</td><td>N:1</td></tr>
+    <tr><td>Team → Players</td><td>1:N</td></tr>
+    <tr><td>Match → Events</td><td>1:N</td></tr>
+    <tr><td>Match → Statistics</td><td>1:2 (uno por equipo)</td></tr>
+    <tr><td>Match → Odds</td><td>1:N</td></tr>
+    <tr><td>Match → Predictions</td><td>1:N</td></tr>
+    <tr><td>Bookmaker → Odds</td><td>1:N</td></tr>
+  </table>
+
+  <h3>Estrategia de Escalabilidad DB</h3>
+  <ul>
+    <li><strong>Particionamiento:</strong> <code>odds</code> por <code>fetched_at</code> (range mensual). <code>predictions</code> por <code>created_at</code>.</li>
+    <li><strong>Read Replicas:</strong> 2 réplicas de lectura para estadísticas y rankings.</li>
+    <li><strong>Connection Pooling:</strong> PgBouncer con pool de 100 conexiones.</li>
+    <li><strong>Materialized Views:</strong> Rankings globales, refrescadas cada 5 min.</li>
+    <li><strong>Archivado:</strong> Cuotas históricas (>7 días) a cold storage (S3 + Athena).</li>
+  </ul>
+</div>
+
+<!-- 6. APIs RECOMENDADAS -->
+<div class="section" id="s6">
+  <div class="section-header">
+    <div class="icon">🔌</div>
+    <h2>6. APIs Recomendadas</h2>
+  </div>
+
+  <h3>APIs de Datos Deportivos</h3>
+  <table>
+    <tr><th>API</th><th>Uso</th><th>Pricing</th></tr>
+    <tr><td><strong>API-Football</strong></td><td>Datos primarios: fixtures, lineups, stats, live</td><td>Free: 100 req/día. Pro: USD $20/mes</td></tr>
+    <tr><td><strong>Football-Data.org</strong></td><td>Backup + datos complementarios</td><td>Free: 10 req/min. Pro: €12/mes</td></tr>
+    <tr><td><strong>SportMonks</strong></td><td>Stats avanzadas (xG, heatmaps)</td><td>€50/mes</td></tr>
+    <tr><td><strong>The Odds API</strong></td><td>Cuotas de casas de apuestas</td><td>Free: 500 req/mes. Pro: USD $40/mes</td></tr>
+  </table>
+
+  <h3>Integración Casas de Apuestas</h3>
+  <table>
+    <tr><th>Casa</th><th>Estrategia</th></tr>
+    <tr><td><span class="badge badge-gold">Bplay 🥇</span></td><td>Partnership/afiliación para feed de cuotas. Fallback: scraping ético con Puppeteer (1 req/3 seg).</td></tr>
+    <tr><td>Bet365</td><td>The Odds API cubre cuotas. BetFair Exchange como alternativa.</td></tr>
+    <tr><td>Betsson</td><td>The Odds API parcial + scraping complementario.</td></tr>
+    <tr><td>Codere</td><td>Sin API pública. Partnership o scraping ético.</td></tr>
+    <tr><td>Stake</td><td>The Odds API + API de afiliados de Stake.</td></tr>
+  </table>
+
+  <h3>Web Scraping Ético — Lineamientos</h3>
+  <ul>
+    <li>Respetar <code>robots.txt</code> de cada sitio.</li>
+    <li>Rate limiting: máximo 20 req/min por dominio.</li>
+    <li>User-Agent descriptivo: <code>MundialAI-Bot/1.0</code></li>
+    <li>Cache agresivo: no re-scrapear si datos tienen &lt;60 seg.</li>
+    <li>Disclaimer: "Las cuotas son orientativas y pueden variar."</li>
+  </ul>
+</div>
+
+<!-- 7. WIREFRAMES -->
+<div class="section" id="s7">
+  <div class="section-header">
+    <div class="icon">🎨</div>
+    <h2>7. Wireframes Textuales</h2>
+  </div>
+
+  <h3>7.1 Dashboard Principal</h3>
+  <div class="wireframe">╔══════════════════════════════════════════════════════════════════╗
+║  🏆 MundialAI          [Grupos] [Fixture] [IA] [Games] [👤]   ║
+╠══════════════════════════════════════════════════════════════════╣
+║                                                                  ║
+║  ┌──────────────────────── HERO ─────────────────────────────┐  ║
+║  │  🇦🇷 ARGENTINA  vs  FRANCIA 🇫🇷                            │  ║
+║  │  HOY 16:00 · Lusail Stadium · FINAL                       │  ║
+║  │  IA Prediction: Argentina 55% │ Empate 25% │ Francia 20%  │  ║
+║  │  [🔮 Ver Predicción Completa]     [📊 Estadísticas]       │  ║
+║  └────────────────────────────────────────────────────────────┘  ║
+║                                                                  ║
+║  ── PRÓXIMOS PARTIDOS ──────────────────────────────────────    ║
+║  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐               ║
+║  │ 🇧🇷 BRA 2.10│ │ 🇩🇪 GER 1.85│ │ 🇪🇸 ESP 1.70│               ║
+║  │  vs         │ │  vs         │ │  vs         │               ║
+║  │ 🇭🇷 CRO 3.40│ │ 🇯🇵 JPN 4.20│ │ 🇲🇦 MAR 5.10│               ║
+║  │ Mañana 13:00│ │ Mañana 16:00│ │ Mañana 19:00│               ║
+║  │ [Predecir]  │ │ [Predecir]  │ │ [Predecir]  │               ║
+║  └─────────────┘ └─────────────┘ └─────────────┘               ║
+║                                                                  ║
+║  ── TOP PREDICCIONES IA ────── ── RANKING ──────────────────   ║
+║  │ ARG vs FRA │ Over 2.5 🟢72%│ │ 1. 🥇 Juan_AR    4520 pts │  ║
+║  │ BRA vs CRO │ BTTS Sí 🟡65%│ │ 2. 🥈 Maria_MX   4380 pts │  ║
+║  │ GER vs JPN │ GER -1  🟢78%│ │ 3. 🥉 Pedro_CO   4210 pts │  ║
+║  └─────────────────────────────│ │ 847. Vos      1230 pts   │  ║
+║                                 └────────────────────────────┘  ║
+╚══════════════════════════════════════════════════════════════════╝</div>
+
+  <h3>7.2 Predictor IA</h3>
+  <div class="wireframe">╔══════════════════════════════════════════════════════════════════╗
+║  🔮 PREDICTOR IA                                                 ║
+║  Argentina 🇦🇷 vs 🇫🇷 Francia · Final · 18 Dic 16:00            ║
+╠══════════════════════════════════════════════════════════════════╣
+║                                                                  ║
+║  ── PREDICCIÓN PRINCIPAL ──────────────────────────────────     ║
+║  ┌────────────────────────────────────────────────────────┐     ║
+║  │     🇦🇷 55%      │   ⚖️ 25%    │      🇫🇷 20%         │     ║
+║  │  ████████████░░░░│░░░░░░░░░░░░│░░░░░░░░░░░░░░░░░░░░  │     ║
+║  │  Marcador probable: 2-1                                │     ║
+║  │  Confianza: 72% 🟢    Riesgo: MEDIO ⚠️                │     ║
+║  └────────────────────────────────────────────────────────┘     ║
+║                                                                  ║
+║  ── COMBINADA RECOMENDADA ★ ───────────────────────────────     ║
+║  ┌────────────────────────────────────────────────────────┐     ║
+║  │  ✅ Argentina gana (1.82)                               │     ║
+║  │  ✅ Over 2.5 goles (1.85)                               │     ║
+║  │  ✅ Ambos marcan (1.72)                                  │     ║
+║  │  ─────────────────────────────────────────────          │     ║
+║  │  Cuota combinada: 5.78                                  │     ║
+║  │  Retorno potencial: $11.56 por cada $2                  │     ║
+║  │                                                         │     ║
+║  │  [🎲 Apostar en Bplay]  [📋 Copiar selección]          │     ║
+║  └────────────────────────────────────────────────────────┘     ║
+║                                                                  ║
+║  ── COMPARACIÓN DE CUOTAS ─────────────────────────────────     ║
+║  │ Casa       │ 1    │  X   │  2   │ O2.5 │ BTTS │             ║
+║  │ Bplay  🥇  │ 1.82 │ 3.40 │ 4.50 │ 1.85 │ 1.72 │             ║
+║  │ Bet365     │ 1.80 │ 3.50 │ 4.33 │ 1.83 │ 1.75 │             ║
+║  │ Betsson    │ 1.85 │ 3.30 │ 4.40 │ 1.87 │ 1.70 │             ║
+╚══════════════════════════════════════════════════════════════════╝</div>
+
+  <h3>7.3 Grupos</h3>
+  <div class="wireframe">╔══════════════════════════════════════════════════════════════════╗
+║  FASE DE GRUPOS     [A] [B] [C] [D] [E] [F] [G] [H]           ║
+╠══════════════════════════════════════════════════════════════════╣
+║  ── GRUPO A ────────────────────────────────────────────────    ║
+║  ┌────────────────────────────────────────────────────────┐     ║
+║  │ #  │ Equipo           │ PJ │ PG │ PE │ PP │ GF│GC│DG│Pts│  ║
+║  │────┼──────────────────┼────┼────┼────┼────┼───┼──┼──┼───│  ║
+║  │ 1  │ 🇶🇦 Qatar         │  3 │  2 │  1 │  0 │  5│ 2│+3│ 7 │  ║ 🟢
+║  │ 2  │ 🇳🇱 Países Bajos  │  3 │  2 │  0 │  1 │  4│ 3│+1│ 6 │  ║ 🟢
+║  │ 3  │ 🇸🇳 Senegal       │  3 │  1 │  0 │  2 │  3│ 4│-1│ 3 │  ║ 🔴
+║  │ 4  │ 🇪🇨 Ecuador       │  3 │  0 │  1 │  2 │  2│ 5│-3│ 1 │  ║ 🔴
+║  └────────────────────────────────────────────────────────┘     ║
+╚══════════════════════════════════════════════════════════════════╝</div>
+</div>
+
+<!-- 8. FLUJO UX -->
+<div class="section" id="s8">
+  <div class="section-header">
+    <div class="icon">🔄</div>
+    <h2>8. Flujo UX Completo</h2>
+  </div>
+
+  <h3>User Journey Principal</h3>
+<pre>
+Landing → Registro (OAuth/Email) → Verificación (OTP/Magic Link)
+   ↓
+Onboarding (3 pasos): País → Selección favorita → Avatar
+   ↓
+Dashboard Principal
+   ├── Explorar Partidos → Grupos / Fixture / Stats
+   │       └── Seleccionar Partido → Predictor IA
+   │              └── Ver predicción → Apostar en Bplay (redirect)
+   ├── Minijuegos → Prode (crear liga, predecir) / Trivia (diaria)
+   └── Perfil → Historial / Logros / Rankings / Settings
+</pre>
+
+  <h3>Flujos Detallados</h3>
+  <div class="card">
+    <div class="card-title">Registro y Onboarding (~2 min)</div>
+    <div class="card-desc">
+      1. Landing → CTA "Empezá gratis"<br>
+      2. Google OAuth (1 click) o email + contraseña<br>
+      3. Verificación: Magic Link o OTP (6 dígitos, 5 min expiry)<br>
+      4. Onboarding: País → Selección → Avatar<br>
+      5. Dashboard con tooltip tour (skippable)
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Predicción IA (~30 seg)</div>
+    <div class="card-desc">
+      1. Click en partido → Loading con skeleton (2-3 seg)<br>
+      2. Reveal progresivo: probabilidades → marcador → mercados → combinada<br>
+      3. "Apostar en Bplay" (deep link) o "Copiar selección"<br>
+      4. Post-match: notificación con resultado + puntos
+    </div>
+  </div>
+</div>
+
+<!-- 9. ROADMAP -->
+<div class="section" id="s9">
+  <div class="section-header">
+    <div class="icon">🗺️</div>
+    <h2>9. Roadmap de Desarrollo</h2>
+  </div>
+
+  <h3>Fase 1 — MVP (90 días)</h3>
+  <table>
+    <tr><th>Sprint</th><th>Semanas</th><th>Entregables</th></tr>
+    <tr><td>Sprint 1-2</td><td>1-4</td><td>Monorepo, CI/CD, DB schema, auth-service, landing page</td></tr>
+    <tr><td>Sprint 3-4</td><td>5-8</td><td>Match-service, API-Football integration, Grupos + Fixture UI</td></tr>
+    <tr><td>Sprint 5-6</td><td>9-12</td><td>Prediction-service (GPT-4o), Prode, Trivia, Dashboard, Perfil</td></tr>
+    <tr><td>Sprint 7</td><td>13</td><td>Testing E2E, performance optimization, beta launch</td></tr>
+  </table>
+
+  <h3>Fase 2 — Growth (Meses 4-6)</h3>
+  <table>
+    <tr><th>Sprint</th><th>Entregables</th></tr>
+    <tr><td>Sprint 8-9</td><td>Integración cuotas (Odds API + Bplay), comparador UI</td></tr>
+    <tr><td>Sprint 10-11</td><td>Multi-model IA (Claude + Gemini), combinadas, value bets</td></tr>
+    <tr><td>Sprint 12-13</td><td>Ligas privadas Prode, trivias avanzadas, XP y niveles</td></tr>
+    <tr><td>Sprint 14</td><td>Logros, push notifications, PWA</td></tr>
+  </table>
+
+  <h3>Fase 3 — Enterprise (Meses 7-12)</h3>
+  <table>
+    <tr><th>Sprint</th><th>Entregables</th></tr>
+    <tr><td>Sprint 15-17</td><td>Premium tier (Stripe), analytics, live scores WebSocket</td></tr>
+    <tr><td>Sprint 18-20</td><td>B2B White-label, API pública, partnerships</td></tr>
+    <tr><td>Sprint 21-23</td><td>App nativa (React Native), social features, chat en vivo</td></tr>
+    <tr><td>Sprint 24-26</td><td>ML models propios, A/B testing, marketplace de tipsters</td></tr>
+  </table>
+</div>
+
+<!-- 10. ESTIMACIÓN DE COSTOS -->
+<div class="section" id="s10">
+  <div class="section-header">
+    <div class="icon">💰</div>
+    <h2>10. Estimación de Costos</h2>
+  </div>
+
+  <h3>Infraestructura Mensual (MVP)</h3>
+  <table>
+    <tr><th>Servicio</th><th>Proveedor</th><th>Costo/mes</th></tr>
+    <tr><td>Frontend hosting</td><td>Vercel Pro</td><td>USD $20</td></tr>
+    <tr><td>Backend (2x t3.medium)</td><td>AWS ECS</td><td>USD $150</td></tr>
+    <tr><td>PostgreSQL</td><td>AWS RDS</td><td>USD $70</td></tr>
+    <tr><td>Redis</td><td>AWS ElastiCache</td><td>USD $25</td></tr>
+    <tr><td>MongoDB</td><td>Atlas M10</td><td>USD $60</td></tr>
+    <tr><td>S3 + CloudFront</td><td>AWS</td><td>USD $30</td></tr>
+    <tr><td><strong>Subtotal Infra</strong></td><td></td><td><strong>USD $355/mes</strong></td></tr>
+  </table>
+
+  <h3>APIs y Servicios IA</h3>
+  <table>
+    <tr><th>Servicio</th><th>Costo/mes</th></tr>
+    <tr><td>API-Football Pro</td><td>USD $20</td></tr>
+    <tr><td>The Odds API Pro</td><td>USD $40</td></tr>
+    <tr><td>OpenAI (GPT-4o)</td><td>USD $200-500</td></tr>
+    <tr><td>Anthropic (Claude)</td><td>USD $100-300</td></tr>
+    <tr><td>Google AI (Gemini)</td><td>USD $50-150</td></tr>
+    <tr><td>Pinecone</td><td>USD $70</td></tr>
+    <tr><td><strong>Subtotal APIs</strong></td><td><strong>USD $520-1,100/mes</strong></td></tr>
+  </table>
+
+  <h3>Costo Total por Fase</h3>
+  <table>
+    <tr><th>Fase</th><th>Duración</th><th>Costo Estimado</th></tr>
+    <tr><td><span class="badge badge-green">MVP</span></td><td>3 meses</td><td>USD $60,000 - $95,000</td></tr>
+    <tr><td><span class="badge badge-blue">Growth</span></td><td>3 meses</td><td>USD $75,000 - $120,000</td></tr>
+    <tr><td><span class="badge badge-gold">Enterprise</span></td><td>6 meses</td><td>USD $180,000 - $280,000</td></tr>
+    <tr><td><strong>Total 12 meses</strong></td><td></td><td><strong>USD $315,000 - $495,000</strong></td></tr>
+  </table>
+
+  <div class="card">
+    <div class="card-title">📈 Break-even</div>
+    <div class="card-desc">Con 5,000 usuarios premium ($9.99/mes) + afiliación Bplay ($50 CPA × 1,000 registros/mes) = ~$100K/mes. Break-even estimado: Mes 8-10 post-launch.</div>
+  </div>
+</div>
+
+<!-- 11. ESCALABILIDAD -->
+<div class="section" id="s11">
+  <div class="section-header">
+    <div class="icon">📈</div>
+    <h2>11. Estrategia de Escalabilidad</h2>
+  </div>
+
+<pre>
+Nivel 1: MVP (&lt; 10K usuarios)
+├── Single instance por servicio
+├── PostgreSQL single node
+└── Vercel Edge para frontend
+
+Nivel 2: Growth (10K - 100K usuarios)
+├── 2-3 instancias por servicio (ECS auto-scaling)
+├── PostgreSQL + 1 read replica
+├── Redis cluster (3 nodos)
+└── CloudFront CDN
+
+Nivel 3: Scale (100K - 1M usuarios)
+├── Kubernetes (EKS) con HPA
+├── PostgreSQL particionado + 3 read replicas
+├── Redis cluster (6 nodos)
+├── MongoDB sharding
+└── Materialized views para rankings
+
+Nivel 4: Enterprise (1M+ usuarios)
+├── Multi-region deployment
+├── Global CDN + edge computing
+├── Database per service (CQRS completo)
+├── Real-time pipeline (Kafka)
+└── ML model serving (SageMaker)
+</pre>
+
+  <h3>Caching (4 Capas)</h3>
+  <table>
+    <tr><th>Capa</th><th>Estrategia</th><th>TTL</th></tr>
+    <tr><td>Browser</td><td>Assets estáticos (escudos, avatars)</td><td>1 año, immutable</td></tr>
+    <tr><td>CDN</td><td>Páginas ISR (grupos, fixture)</td><td>60 seg revalidate</td></tr>
+    <tr><td>Redis</td><td>Cuotas, rankings, predicciones</td><td>30s / 5min / 1h</td></tr>
+    <tr><td>Client</td><td>TanStack Query stale-while-revalidate</td><td>Variable</td></tr>
+  </table>
+
+  <h3>Rate Limiting</h3>
+  <table>
+    <tr><th>Tier</th><th>Requests/min</th><th>WebSocket</th></tr>
+    <tr><td>Free</td><td>60</td><td>2 conexiones</td></tr>
+    <tr><td>Premium</td><td>300</td><td>10 conexiones</td></tr>
+    <tr><td>API Partner</td><td>1,000</td><td>50 conexiones</td></tr>
+  </table>
+</div>
+
+<!-- 12. RIESGOS -->
+<div class="section" id="s12">
+  <div class="section-header">
+    <div class="icon">⚠️</div>
+    <h2>12. Riesgos Técnicos y Soluciones</h2>
+  </div>
+
+  <table>
+    <tr><th>#</th><th>Riesgo</th><th>Impacto</th><th>Solución</th></tr>
+    <tr><td>1</td><td>APIs deportivas caen durante partido</td><td><span class="badge badge-red">Alto</span></td><td>Circuit breaker + fallback a segunda API + cache último estado</td></tr>
+    <tr><td>2</td><td>Costos de IA escalan con usuarios</td><td><span class="badge badge-red">Alto</span></td><td>Rate limiting, caching de predicciones (1h), batch pre-partido, GPT-4o-mini</td></tr>
+    <tr><td>3</td><td>Web scraping bloqueado</td><td><span class="badge badge-gold">Medio</span></td><td>Priorizar APIs/partnerships. Rotating proxies. Degradación graciosa</td></tr>
+    <tr><td>4</td><td>Regulación de apuestas por país</td><td><span class="badge badge-red">Alto</span></td><td>Geolocalización + disclaimers. Solo redirect, no procesar apuestas</td></tr>
+    <tr><td>5</td><td>Picos de tráfico en partidos importantes</td><td><span class="badge badge-red">Alto</span></td><td>Auto-scaling 10x, load testing con k6, pre-warm CDN</td></tr>
+    <tr><td>6</td><td>Precisión IA baja</td><td><span class="badge badge-gold">Medio</span></td><td>Ensemble, calibración con mercado, track record transparente</td></tr>
+    <tr><td>7</td><td>Latencia real-time</td><td><span class="badge badge-gold">Medio</span></td><td>Go para WS, Redis pub/sub, edge computing. Target &lt;200ms</td></tr>
+    <tr><td>8</td><td>Data breach</td><td><span class="badge badge-red">Crítico</span></td><td>JWT rotation, bcrypt, HTTPS, WAF, pen testing, OWASP compliance</td></tr>
+  </table>
+</div>
+
+<!-- 13. DIAGRAMA ARQUITECTURA -->
+<div class="section" id="s13">
+  <div class="section-header">
+    <div class="icon">🏛️</div>
+    <h2>13. Diagrama de Arquitectura</h2>
+  </div>
+
+  <div class="mermaid-wrapper">
+    <pre class="mermaid">
+graph TB
+    subgraph Cliente
+        WEB["Next.js App - Vercel Edge"]
+        PWA["PWA / React Native"]
+    end
+
+    subgraph CDN
+        CF["CloudFront CDN"]
+    end
+
+    subgraph API_Layer["API Layer"]
+        GW["API Gateway - Kong"]
+        WS["WebSocket Hub - Go"]
+    end
+
+    subgraph Microservicios
+        AUTH["Auth Service - NestJS"]
+        USER["User Service - NestJS"]
+        MATCH["Match Service - NestJS"]
+        STATS["Stats Service - NestJS"]
+        ODDS["Odds Service - Go"]
+        GAME["Game Service - NestJS"]
+        NOTIF["Notification Service"]
+        PRED["Prediction Service - FastAPI"]
+    end
+
+    subgraph IA_Layer["IA Layer"]
+        LANG["LangChain RAG Pipeline"]
+        GPT["OpenAI GPT-4o"]
+        CLAUDE["Anthropic Claude"]
+        GEMINI["Google Gemini"]
+    end
+
+    subgraph Data_Layer["Data Layer"]
+        PG[("PostgreSQL")]
+        REDIS[("Redis")]
+        MONGO[("MongoDB")]
+        PINE[("Pinecone")]
+    end
+
+    subgraph MQ["Message Queue"]
+        SQS["RabbitMQ / SQS"]
+    end
+
+    subgraph External["APIs Externas"]
+        APIF["API-Football"]
+        ODDAPI["The Odds API"]
+        BPLAY["Bplay Scraper"]
+    end
+
+    WEB --> CF --> GW
+    PWA --> GW
+    WEB <--> WS
+
+    GW --> AUTH
+    GW --> USER
+    GW --> MATCH
+    GW --> STATS
+    GW --> ODDS
+    GW --> GAME
+    GW --> PRED
+
+    AUTH --> PG
+    AUTH --> REDIS
+    USER --> PG
+    MATCH --> PG
+    STATS --> MONGO
+    ODDS --> REDIS
+    GAME --> PG
+
+    PRED --> LANG
+    LANG --> GPT
+    LANG --> CLAUDE
+    LANG --> GEMINI
+    LANG --> PINE
+    PRED --> PG
+    PRED --> MONGO
+
+    MATCH --> SQS
+    SQS --> NOTIF
+    SQS --> GAME
+
+    ODDS --> APIF
+    ODDS --> ODDAPI
+    ODDS --> BPLAY
+    MATCH --> APIF
+
+    WS --> REDIS
+    </pre>
+  </div>
+</div>
+
+<!-- 14. DIAGRAMA ERD -->
+<div class="section" id="s14">
+  <div class="section-header">
+    <div class="icon">🔗</div>
+    <h2>14. Diagrama ERD</h2>
+  </div>
+
+  <div class="mermaid-wrapper">
+    <pre class="mermaid">
+erDiagram
+    USERS ||--o{ PREDICTIONS : "hace"
+    USERS ||--o{ PRODE_MEMBERS : "participa"
+    USERS ||--o{ PRODE_LEAGUES : "crea"
+    USERS ||--o{ TRIVIA_ATTEMPTS : "intenta"
+    USERS ||--o{ USER_ACHIEVEMENTS : "desbloquea"
+    USERS ||--o{ RANKINGS : "tiene"
+    USERS ||--o{ REFRESH_TOKENS : "tiene"
+    USERS }o--|| TEAMS : "hincha"
+
+    TEAMS }o--|| GROUPS : "pertenece"
+    TEAMS ||--o{ PLAYERS : "tiene"
+    TEAMS ||--o{ GROUP_STANDINGS : "posicion"
+    TEAMS ||--o{ MATCH_EVENTS : "evento"
+    TEAMS ||--o{ MATCH_STATISTICS : "stats"
+
+    GROUPS ||--o{ GROUP_STANDINGS : "contiene"
+    GROUPS ||--o{ MATCHES : "fase grupos"
+
+    MATCHES ||--o{ MATCH_EVENTS : "tiene"
+    MATCHES ||--o{ MATCH_STATISTICS : "tiene"
+    MATCHES ||--o{ PREDICTIONS : "recibe"
+    MATCHES ||--o{ ODDS : "tiene"
+    MATCHES ||--o{ PRODE_PREDICTIONS : "predecida"
+
+    BOOKMAKERS ||--o{ ODDS : "ofrece"
+
+    PRODE_LEAGUES ||--o{ PRODE_MEMBERS : "tiene"
+    PRODE_LEAGUES ||--o{ PRODE_PREDICTIONS : "contiene"
+
+    TRIVIAS ||--o{ TRIVIA_QUESTIONS : "tiene"
+    TRIVIAS ||--o{ TRIVIA_ATTEMPTS : "jugada"
+
+    ACHIEVEMENTS ||--o{ USER_ACHIEVEMENTS : "otorgado"
+
+    USERS {
+        uuid id PK
+        varchar email UK
+        varchar display_name
+        int xp_points
+        boolean premium
+    }
+    TEAMS {
+        int id PK
+        varchar name
+        varchar fifa_code UK
+        int fifa_ranking
+        int group_id FK
+    }
+    MATCHES {
+        int id PK
+        int home_team_id FK
+        int away_team_id FK
+        varchar phase
+        varchar status
+        timestamp match_date
+    }
+    PREDICTIONS {
+        uuid id PK
+        int match_id FK
+        uuid user_id FK
+        decimal confidence
+        varchar risk_level
+    }
+    ODDS {
+        int id PK
+        int match_id FK
+        int bookmaker_id FK
+        varchar market_type
+        decimal odds_value
+    }
+    </pre>
+  </div>
+</div>
+
+<!-- 15. ESTRUCTURA DE CARPETAS -->
+<div class="section" id="s15">
+  <div class="section-header">
+    <div class="icon">📁</div>
+    <h2>15. Estructura de Carpetas</h2>
+  </div>
+
+  <h3>Frontend (Next.js)</h3>
+<pre>
+mundial-frontend/
+├── public/
+│   ├── flags/              # Banderas HD (SVG)
+│   ├── crests/             # Escudos de selecciones
+│   └── avatars/            # Avatares predefinidos
+├── src/
+│   ├── app/                # App Router (Next.js 14+)
+│   │   ├── (auth)/         # login, register, verify
+│   │   ├── (main)/
+│   │   │   ├── dashboard/
+│   │   │   ├── groups/[groupId]/
+│   │   │   ├── fixture/[matchId]/
+│   │   │   ├── predictions/[matchId]/
+│   │   │   ├── games/prode/ & trivia/
+│   │   │   ├── profile/settings/
+│   │   │   └── rankings/
+│   │   └── api/auth/[...nextauth]/
+│   ├── components/
+│   │   ├── ui/             # Button, Input, Card, Modal
+│   │   ├── match/          # MatchCard, LiveScore
+│   │   ├── predictions/    # PredictionCard, OddsComparison
+│   │   ├── charts/         # RadarChart, Heatmap
+│   │   └── layout/         # Header, Sidebar, Footer
+│   ├── hooks/              # useAuth, useMatch, useWebSocket
+│   ├── stores/             # Zustand stores
+│   └── types/              # TypeScript interfaces
+</pre>
+
+  <h3>Backend (Monorepo)</h3>
+<pre>
+mundial-backend/
+├── apps/
+│   ├── gateway/            # API Gateway (NestJS)
+│   ├── auth-service/       # Auth (NestJS)
+│   ├── user-service/       # Users (NestJS)
+│   ├── match-service/      # Matches (NestJS)
+│   ├── stats-service/      # Stats (NestJS)
+│   ├── prediction-service/ # IA (Python FastAPI)
+│   │   └── app/
+│   │       ├── services/
+│   │       │   ├── predictor.py
+│   │       │   ├── rag_engine.py
+│   │       │   ├── llm_router.py
+│   │       │   └── odds_analyzer.py
+│   │       └── prompts/
+│   ├── odds-service/       # Cuotas (Go)
+│   ├── game-service/       # Prode + Trivias (NestJS)
+│   ├── notification-service/
+│   └── realtime-service/   # WebSockets (Go)
+├── libs/
+│   ├── common/             # Shared types, utils
+│   ├── database/           # Prisma schema
+│   └── messaging/          # RabbitMQ helpers
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
+├── docker-compose.yml
+└── turbo.json              # Monorepo management
+</pre>
+</div>
+
+<!-- 16. MVP -->
+<div class="section" id="s16">
+  <div class="section-header">
+    <div class="icon">🚀</div>
+    <h2>16. MVP — 90 Días</h2>
+  </div>
+
+  <h3>Scope</h3>
+  <table>
+    <tr><th>Módulo</th><th>Incluido ✅</th></tr>
+    <tr><td>Auth</td><td>Email + Google OAuth, OTP, JWT + refresh tokens</td></tr>
+    <tr><td>Perfil</td><td>Avatar, país, selección favorita, historial básico</td></tr>
+    <tr><td>Grupos</td><td>8 grupos, tabla dinámica, escudos, clasificación</td></tr>
+    <tr><td>Fixture</td><td>Calendario completo, filtros por fase y fecha</td></tr>
+    <tr><td>Predictor IA v1</td><td>GPT-4o single model, probabilidades, marcador, explicación</td></tr>
+    <tr><td>Prode</td><td>Predicciones por partido, ranking global</td></tr>
+    <tr><td>Trivia</td><td>Diaria (5 preguntas), XP básico</td></tr>
+    <tr><td>Dashboard</td><td>Hero, próximos partidos, top predicciones</td></tr>
+  </table>
+
+  <h3>Excluido del MVP ❌</h3>
+  <p>Multi-model ensemble, combinadas, comparador de cuotas, ligas privadas, logros, push notifications, live scores WebSocket, premium/pagos, app nativa.</p>
+
+  <h3>Criterios de Éxito</h3>
+  <table>
+    <tr><th>Métrica</th><th>Target</th></tr>
+    <tr><td>Usuarios registrados (mes 1)</td><td>1,000+</td></tr>
+    <tr><td>Retención D7</td><td>&gt;30%</td></tr>
+    <tr><td>Predicciones/usuario/semana</td><td>3+</td></tr>
+    <tr><td>Uptime</td><td>99.5%</td></tr>
+    <tr><td>LCP (Largest Contentful Paint)</td><td>&lt;2.5 seg</td></tr>
+    <tr><td>Precisión IA (1X2)</td><td>&gt;55%</td></tr>
+  </table>
+</div>
+
+<!-- 17. ENTERPRISE -->
+<div class="section" id="s17">
+  <div class="section-header">
+    <div class="icon">🏢</div>
+    <h2>17. Versión Enterprise — 12 Meses</h2>
+  </div>
+
+  <table>
+    <tr><th>Categoría</th><th>Features</th></tr>
+    <tr><td><strong>IA Avanzada</strong></td><td>Multi-model ensemble, combinadas con risk scoring, value bet detection, ML models propios, auto-calibración</td></tr>
+    <tr><td><strong>Apuestas</strong></td><td>Comparador real-time (5+ casas), alertas de cuotas, line movement, deep link Bplay</td></tr>
+    <tr><td><strong>Social</strong></td><td>Ligas ilimitadas, chat en vivo, seguir usuarios, tipster marketplace</td></tr>
+    <tr><td><strong>Gamificación</strong></td><td>50+ logros, niveles 1-100, temporadas, premios físicos, daily challenges</td></tr>
+    <tr><td><strong>Premium</strong></td><td>$9.99/mes (predicciones ilimitadas, sin ads) + Pro $24.99/mes (API, exportar, alertas custom)</td></tr>
+    <tr><td><strong>B2B White-label</strong></td><td>Motor como servicio, API RESTful, SDK JS/Python, branding customizable</td></tr>
+    <tr><td><strong>Mobile</strong></td><td>iOS + Android (React Native), push nativas, widgets de partido</td></tr>
+    <tr><td><strong>Infraestructura</strong></td><td>Multi-region, 99.99% SLA, SOC2, GDPR compliance</td></tr>
+  </table>
+
+  <h3>Proyección Revenue a 12 Meses</h3>
+  <table>
+    <tr><th>Stream</th><th>Proyección Mensual</th></tr>
+    <tr><td>Premium (10K × $9.99)</td><td>$99,900</td></tr>
+    <tr><td>Pro (1K × $24.99)</td><td>$24,990</td></tr>
+    <tr><td>Afiliación casas de apuestas</td><td>$50,000+</td></tr>
+    <tr><td>B2B White-label (3 clientes)</td><td>$15,000</td></tr>
+    <tr><td>Publicidad</td><td>$10,000</td></tr>
+    <tr><td><strong>Total</strong></td><td><strong>~$200,000/mes</strong></td></tr>
+  </table>
+
+  <h3>KPIs Enterprise</h3>
+  <table>
+    <tr><th>Métrica</th><th>Target</th></tr>
+    <tr><td>MAU</td><td>500,000</td></tr>
+    <tr><td>Usuarios Premium</td><td>15,000 (3% conversión)</td></tr>
+    <tr><td>Revenue mensual</td><td>USD $200,000</td></tr>
+    <tr><td>Precisión IA</td><td>&gt;60%</td></tr>
+    <tr><td>App Store rating</td><td>4.5+</td></tr>
+    <tr><td>B2B clientes</td><td>3-5</td></tr>
+  </table>
+</div>
+
+<!-- DISCLAIMER -->
+<div class="disclaimer">
+  ⚠️ <strong>MundialAI no es una casa de apuestas.</strong> La plataforma proporciona información, análisis y predicciones con fines informativos y de entretenimiento. Las predicciones de IA no garantizan resultados. Apostar conlleva riesgos. Jugá responsablemente. Las cuotas mostradas son orientativas y pueden variar.
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <p>MundialAI — Documento de Arquitectura v1.0 — Todos los derechos reservados © 2026</p>
+</div>
+
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+// Mermaid init
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'dark',
+  themeVariables: {
+    primaryColor: '#3b82f6',
+    primaryTextColor: '#e2e8f0',
+    primaryBorderColor: '#1e293b',
+    lineColor: '#475569',
+    secondaryColor: '#1e293b',
+    tertiaryColor: '#111827',
+    background: '#111827',
+    mainBkg: '#1a2235',
+    nodeBorder: '#3b82f6',
+    clusterBkg: '#111827',
+    clusterBorder: '#1e293b',
+    titleColor: '#e2e8f0',
+    edgeLabelBackground: '#111827'
+  }
+});
+
+// Progress bar
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+});
+
+// Active sidebar
+const links = document.querySelectorAll('.sidebar a');
+const sections = document.querySelectorAll('.section');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      const a = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+      if (a) a.classList.add('active');
+    }
+  });
+}, { threshold: 0.2 });
+sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
